@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: otel_user
+      POSTGRES_PASSWORD: otel_password
+      POSTGRES_DB: otel_console
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U otel_user -d otel_console"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    image: otel-console-backend:v1
+    build: ./backend
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: otel_user
+      DB_PASSWORD: otel_password
+      DB_NAME: otel_console
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: otel-console-frontend:v1
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
