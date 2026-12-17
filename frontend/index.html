@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OTel Telemetry Console</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #e2e8f0; }
+    h1, h2 { color: #38bdf8; }
+    .card { background: #1e293b; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+    th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #334155; }
+    th { color: #94a3b8; font-size: 0.85rem; text-transform: uppercase; }
+    button { background: #0284c7; color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; }
+    button:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+  <h1>OTel Telemetry Console</h1>
+  <div class="card">
+    <strong>Backend &amp; DB Status:</strong> <span id="health">Checking...</span>
+    <button style="float:right" onclick="loadAll()">Refresh</button>
+  </div>
+  <div class="card">
+    <h2>Sensor Groups</h2>
+    <div id="groups">Loading...</div>
+  </div>
+  <div class="card">
+    <h2>Recent Telemetry Logs</h2>
+    <div id="telemetry">Loading...</div>
+  </div>
+
+  <script>
+    function renderTable(rows) {
+      if (!rows || rows.length === 0) return '<p>No records found.</p>';
+      const cols = Object.keys(rows[0]);
+      const header = cols.map(c => `<th>${c}</th>`).join('');
+      const body = rows.map(r => `<tr>${cols.map(c => `<td>${r[c]}</td>`).join('')}</tr>`).join('');
+      return `<table><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table>`;
+    }
+
+    async function loadAll() {
+      try {
+        const h = await fetch('/api/health').then(r => r.json());
+        document.getElementById('health').textContent = h.status === 'ok' ? `Connected (DB time: ${h.dbTime})` : 'Error';
+
+        const groups = await fetch('/api/groups').then(r => r.json());
+        document.getElementById('groups').innerHTML = renderTable(groups);
+
+        const logs = await fetch('/api/telemetry').then(r => r.json());
+        document.getElementById('telemetry').innerHTML = renderTable(logs);
+      } catch (err) {
+        document.getElementById('health').textContent = 'API Unreachable';
+      }
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>
