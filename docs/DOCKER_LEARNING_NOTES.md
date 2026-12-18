@@ -251,3 +251,90 @@ Documenting the current web app setup modulewise.
 - The developers of postgres have baked a stratup script within the image that is capable of detecting and accepting initialization scripts.
 - /usr/local/bin/docker-entrypoint.sh is the startup script within the postgre-16-alpine image
 - The script is programmed to look inside a specific empty folder /docker-entrypoint-initdb.d/, every time the container boots.
+
+#### 2. Backend
+
+![Database](images/DC-5.png)
+
+- In otel-console, the backend is the middle layer which sits between the web UI and the database.
+- otel-console uses a combination of Node.js + Express for its backend
+- A broswer should not be able to directly access the database, doing so would result in a security risk, exposing sensitive database credentials.
+- To handle this, the backend supports the following
+	- Protects the database by holding the database credentials privately via container environment variables
+	- It receives JSON/HTTP requests from Nginx, runs parametrized SQL queries against PostgreSQL on a specific port, ie 5432 and returns clean JSON  responses.
+	- Stays stateless and does not store any data inside the container itself. THis helps to restart, rebuild or scale backend containers without losing data.
+	
+**Understanding server.js**
+![Database](images/DC-6.png)
+
+- server.js is application logic layer and is the middleman between the webpage and the database.
+- The script is written in javascript and Node.js is the engine that executes it outside web browser.
+- Express is the web server framework running inside server.js. It handles listening on a port 3000, matching incoming URLs and sending back JSON responses.
+- The ports defined are fallback patterns, they can be changed.
+- In the current implementation of server.js, the following HTTP API endpoints are exposed:
+	- GET /api/health: queries to confirm the database is reachable or not.
+	- GET /api/groups: Fetches all sensor group configurations from sensor_groups.
+	- GET /api/telemetry: Fetches the most recent 50 readings from telemetry_logs.
+	
+**What exactly is Node.js?**
+- Node.js is a runtime environment that executes JavaScript directly on the Linux container, giving it access to OS environment variables (process.env), network ports (3000) and database connections outside the web browser.
+
+**What is a runtime?**
+- A runtime is a software engine that takes y=the plaintext code and actually executes it on the computer's operating system.
+- Example, Node.js is a runtime. When the container starts, Node.js reads server.js, translates the JavaScript into machine instructions and connects the code to container's memory, CPU and network interfaces.
+
+**What are environment variables?**
+
+[Reference-8](https://kodekloud.com/blog/docker-architecture/)
+
+- Environmental variables are named values, stored outside the code, that tells an application how to behave in its current environment.
+- Environment variables sits outside the application code.
+- They simplify configuring apps.
+- They help manage secrets and credentials and keep the settings consistent across envrionments.
+
+**What is process.env?**
+- In Node.js, the current running programs is represented using a built-in object called process.
+- .env is the look dictionary that is attached to it.
+- During startup, process.env tells the backend or server.js in our case, which DB_HOST it must connect to.
+
+
+**Understanding backend/package.json**
+- package.json acts as a blueprint or manifest  for Node.js (in currnet implementation) application.
+- It lets the Node.js and Docker know, what external libraries the backend needs and how to start the server.
+
+![Database](images/DC-7.png)
+
+- express is the web server framework that handles the HTTP routes /api/health, /api/groups, api/telemetry.
+- pg is the PostgreSQL driver that lets Node.js connects to the database and run SQL queries.
+- cors (cross-origin resource sharing) is a HTTP-header based mechanism that allows a server to indicate any origins (domains, ports etc) other than its own from which a browser should permit loading resources.
+ [Reference-9](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS)
+ 
+ 
+ So the backend is a REST API built with **Node.js** and **Express** packaged into a custom Docker image ('otel-console-backend:v1') listening to an internal port '3000'. 
+ 
+**Why it can be addressed as a REST API?**
+- The application logic is written in Javascript.
+- It is being executed by Node.js runtime.
+- It supports HTTP verbs abd resource URLs i.e, pairs standard HTTP actions (app.get...) with clear data nouns (/api/groups for sensor groups, /api/telemetry for readings)
+- Supports clean JSON data responses.
+- Stateless excution i.e, it does not retain anything between requests.
+- Uses standard HTTP status code. 
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
