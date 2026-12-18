@@ -321,19 +321,33 @@ Documenting the current web app setup modulewise.
 - Uses standard HTTP status code. 
 
  
+#### 3. Frontend
  
+
+ ![Database](images/DC-8.png)
  
+ - fronted is the public facing entry point into the otel-console app.
+ - For this sample web, the frontend comprises of Nginx and an index.html page.
+ - Nginx acts both as a static web server and acts as a reverse proxy.
  
+ **What is Nginx?**
+ nginx ("engine x") is an HTTP web server, reverse proxy, content cache, load balancer, TCP/UDP proxy server, and mail proxy server. [Reference-10](https://nginx.org/en/)
  
+ -In otel-console implementation, Nginx acts as a static server which delivers index.html directly to the browser so you can view the dashboard.
+ -Also acts as a reverse proxy, i.e, intercepts any browser request starting with /api/ and forwards it privately over Docker's internal bridge network.
  
+  ![Database](images/DC-9.png)
+  
+  The image depicts the contents of files present in the front end ie, Dockerfile  index.html  nginx.conf
+
+ - nginx conf is a plaintext file that tells Nginx hiw to work or behave once it is packaged inside the container.
+ - For otel-console, Nginx web server image is officially pulled (nginx:alpine) from the registry.
+ -Alpine Linux is a stripped-down Linux distribution that keeps the entire container image low around 45 MB.
+ - Here, we require a custom container packaging Nginx and our custom index page, so we use a layering technique Supported by Docker.
+ - Docker images work like a stacked, read-only layers, each instruction in the Dockerfile adds a new layer directly on top of the base image pulled from the Docker Hub.
  
- 
- 
- 
- 
- 
- 
- 
+   ![Database](images/DC-10.png)
+ [Reference-10](https://docs.docker.com/engine/storage/drivers/)
  
  
  
