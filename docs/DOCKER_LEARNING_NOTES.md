@@ -1,0 +1,232 @@
+## 1. What is Docker?
+- Docker is a software platform that provides OS level virtualization and containerization.\
+- Docker is a software platform for building and running applications in containers
+
+## 2. What is a container?
+A container is an isolated process that runs applications or parts of it. It includes the files and dependencies that application or its parts require to run consistently without relying on anything installed on the host machine.
+
+## 3. What is a process?
+- A process is a program that is currently running.\
+- Take example of a webserver or database. \
+- In Docker, a container is that running process or sometimes a group of processes, which are isolated and have their own filesystems, networks and process view. It shares the host machine's kernel unlike Virtual machines which require separate guest Operating systems.
+
+## 4. Application Dependencies
+- A software dependency can be defined as software components that application depend or rely on to excute or function correctly.
+- Software dependencies provide capabilities like accessing the database, networking authentication, security etc that enable developers to build and run apllications efficiently.
+- A software dependency can be a library, package, module, framework, or service used by an application.
+- Software dependencies enable applications to perform specific functions they do not implement themselves.\
+[Reference-1](https://www.sonatype.com/resources/articles/what-are-software-dependencies)
+
+- Example: Common dependencies packaged within an app includes its language runtime, libraries and sometimes  OS  files or tools it needs
+
+## 5. Servers and Virtualization
+- A server is basically a powerful computing machine that has a good size memory, one or more CPUs, one or more disk drives, one or more network interface cards, GPUs and operating systems.
+- Physical servers can be is rack mountable or desktop servers.
+
+#### Basic compute device components
+- CPU is involved in all the operations of the computing device and is the central processing unit.
+- RAM or main memory is used to hold data when a process is running.
+- Hard disks and solida state drives are used for persistent storage
+- Network interface cards enable network connections and can be wired or wireless.
+- GPUs are specialized units that works with graphics and are used to achieve system processing speedup.
+
+#### Scaling servers
+- As the numbers of users increase, the load on the servers increase, and the performance of the servers may degrade.
+- Thus, there we need to increase or scale servers to achieve desired performance.
+- This scaling of servers is provided as flexible subscription based cloud technology by companies such as Microsoft, Google, Amazon etc.
+- Datacenters are usually designed as a monitories, HVAC equipped spaces for hosting large number of servers that faciliates cloud computing.
+- Cloud computing can be simply defined as on demand delivery of compute resources as per requirements.
+
+#### Virtualization
+
+- Virtualization is a technology that allows you to create virtual simulated environments from a single, physical machine.
+- Virtual machines is a computing environment that functions as an isolated system with its own CPU, operating system (OS), memory, network interface and storage created from a pool of hardware resources.
+- VMs are usually single data file ex: ISO file or VMDK file.
+- Hypervisors support VM creation and management.
+- A hypervisor is software that separates a system's physical resources and devides those resources, such as CPU, memory and storage, so that virtual environments can use them as needed.\
+[Reference-2](https://www.vmware.com/topics/server-virtualization)
+[Reference-3](https://www.redhat.com/en/topics/virtualization/what-is-virtualization)
+
+## Types of Hypervisors
+- **Type 1**: Referred to as native or bare-metal hypervisor, runs directly on the host's hardware to manage guest OSs. It takes place of a host operating system, and VM resources are scheduled directly to the hardware by the hypervisor.
+- **Type 2**: Also known as hosted hypervisor, it runs on top of conventional host operating system and provides abstraction  to guest OS running on top of it. VM resources are scheduled against a host operating system, which is then executed against the hardware.
+
+
+#### Drawbacks of a VM
+- VMs are usuallu heavy weight as they require complete guest OS to run.
+- Have limited scalability
+- Poor support for development, testing and production.
+- Redundant OS overhead, ie require a complete guest OS.
+- Inefficient image management (ISO and VMDK)
+- Low portability
+
+
+## 6. VMs vs Containers
+![VM vs Conatiners](images/DC-1.png)
+
+- Virtual machines usually require a full guest OS with its own kernel system, system services and virtual hardware on top of the hypervisor.
+- Although it provides good isolation, each VM takes gigabytes of disk and RAM and takes time to boot.
+- Docker uses containers instead of full VMs.
+- Containers share host OS rather than booting a separate guest OS for each app.
+- Containers contain packages dependencies as each container bundles only the app code, runtime and required libraries, making it lightweight and fast to start and run as compared to VMs.
+- Containerization provides isolation without full virtualization.
+- Docker isolates a container's processes, filesystem, and network, so apps do not clash, while still running as lightweight processes on the host OS.
+
+
+#### What is a container?
+A container is a lightweight , isolated process running on a shared system kernel, packaged with everything it requires to run, including code, libraries, environment variables, runtime and configuration files.\
+
+A container may contain
+- Code
+- Runtime
+- Configuration
+- Dependencies 
+
+
+Applications can be run inside the container.
+
+A container is a standard unit of software that packages up code and all its dependencies so that the application can run quickly and reliably from one computing environment to another.\
+[Reference-4](https://www.docker.com/resources/what-container/)
+
+#### Features of containers
+- Does not need a separate operating system, hence lightweight.
+- Isolated, self contained environment
+- Faster to create and tear down, thus supporting faster scaling.
+- Repeatable
+- Reproducible
+- Portable
+- Scalable
+- Provides efficient image management
+
+To build, ship and run containers, we need a container runtime engine be installed on the host operating system.
+
+- Containers share the host OS kernel through container engine.
+- A Container engine facilitates the creation and management of images and containes. If we are specifically considering Docker, it is called a Docker engine.
+- Docker is the most popular container engine currently.
+- Docker offers a free Community Edition (CE) and paid Enterprise Edition (EE) of its proprietary software.\
+
+Note: Containers can be run within virtual machines as well by installing container engine within VM.\
+
+
+**Popular container engines & runtimes are**
+- Docker
+- Linux containers - LXC (system level containerization framework)
+- Containerd - geared towards Kubernetes deployment
+- CRI-O: geared towards Kubernetes deployments.
+
+
+
+##  7. Docker Architecture
+![Docker Architecture](images/DC-2.png)
+
+
+- Docker is a software platform that simplifies the process of building, running, managing and distributing applications using containers.
+- Developed by Docker Inc [Reference-5](https://www.docker.com/)
+- Docker is open source
+- Docker virtualizes the host operating system (ie containers use the same kernel)
+- Applications run as isolated environment within container.
+
+#### Various Components of Docker
+
+Docker uses a client-server architecture at its core and has the following components
+1. Docker daemon
+2. Docker client
+3. Docker registry\
+[Reference-6](https://kodekloud.com/blog/docker-architecture/)
+
+**1. Docker Daemon**
+- It is also known as dockerd.
+- It is the actual process that runs the containers
+- It runs as a background process and manages container lifecycle.
+- The Docker daemon has a REST API (called the Docker Engine API), which is a way for other programs to talk to it and give it commands.
+- It listens to Docker APU requests (from the Docker client) and manages containers, images, networks and volumes.
+- Whenever "docker" command is used, the client uses the API to tell Docker daemon what it should do.
+- It builds container images requested by client
+- It interfaces with the docker registries to pull or publish images as rrequested by the client.
+
+
+**2. Docker Client**
+- A primary way to interact with Docker.
+- It is a commandline utility that allows users to interact with Docker daemon.
+- The Docker client communicates with the Docker daemon via the REST API.
+- A REST API follows the design principles of the REST architectural style. [Reference-7](https://www.redhat.com/en/topics/api/what-is-a-rest-api)
+- Docker client can run on the same host as Docker daemon, or it can run on a separate machine and communicates with Docker daemon over the network.
+
+
+**3. Docker Registry**
+- Docker registry is a central storage location for distributing Docker images.
+- Docker Hub is a most common type of registry used.
+- Developers can upload or publish images in Docker Hub for others to use.
+- BY default, Docker is configured to look for images in Docker Hub.
+- Commands like docker pull or docker run, automatically retrieves the necessary images from the registry configured.
+
+
+#### Important Docker Concepts
+
+**Docker Images**
+- Images are read only binary templates used to build containers.
+- They contain application code, libraries, dependencies required to run the application.
+
+**Docker Host**
+- Ther server, computer or virtual machine where the Docker engine is installed.
+
+**Docker Containers**
+- They are encpsulated environments in which you can run the applications.
+- A container is an instance of Docker image.
+- It packages the application and its dependencies into a single executable unit.
+
+
+## Lab Setup
+
+Install the Docker on Ubuntu VM using the following guided steps
+
+[Docker installation and setup Guide](https://docs.docker.com/engine/install/ubuntu/)
+
+
+#### Objectives
+1. To use Docker for local deployment, and later use the same setup to test and validate server-side container deployments.
+2. To learn to use Docker in the local setup.
+3. Design and develop a simple multi container web app and test and validate its working and deployment.
+
+
+#### Active runtime parts 
+
+1. **Docker client (docker CLI)**: The command-line tool where you type commands like docker run or docker build. It does not build or run containers itself, it translates the command into a request and sends it over a local Unix socket (or network) to the daemon.
+
+2. **Docker REST API:** The communication interface between the Docker Client and Docker Daemon.
+
+3. **Docker Daemon (dockerd)**: The background service running on your Ubuntu VM (Docker Host). It listens for API requests and coordinates everything: pulling images, building layers, setting up networks and managing storage.
+
+4. **containerd**: A lower-level daemon beneath dockerd that handles images transfers, local image storage on disk and supervising container lifecycles
+
+5. **runc:** The low-level container runtime that containerd calls to actually create a container. It configures Linux kernel isolation, starts the app process and then exits.
+
+6. **Docker Registry:** A central library for storing and sharing images (Docker Hun by default, or Amazon ECR when you move to AWS)
+
+
+#### Docker Objects
+
+1. **Dockerfile:** A plain text recipe file containing step-by-step instructions to build an image.
+
+2. **Docker Image**: A read-only, layered template built from a Dockerfile containing the app code, runtime and dependencies
+
+3. **Docker Container:** A running or stopped instance of an image, with its own isolated process space, network interface and thin writable filesystem layer on top
+
+4. **Docker Volumes:** Persistent storage managed outside a container's lifecycle so data (like database files or uploads) survives when a container is stopped or deleted.
+
+5. **Docker networks:** Virtual networks that allow containers to safely communicate with each other and with the external machines or network.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
