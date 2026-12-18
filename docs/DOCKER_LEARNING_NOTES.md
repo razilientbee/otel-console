@@ -1,13 +1,13 @@
 ## 1. What is Docker?
-- Docker is a software platform that provides OS level virtualization and containerization.\
+- Docker is a software platform that provides OS level virtualization and containerization.
 - Docker is a software platform for building and running applications in containers
 
 ## 2. What is a container?
 A container is an isolated process that runs applications or parts of it. It includes the files and dependencies that application or its parts require to run consistently without relying on anything installed on the host machine.
 
 ## 3. What is a process?
-- A process is a program that is currently running.\
-- Take example of a webserver or database. \
+- A process is a program that is currently running.
+- Take example of a webserver or database. 
 - In Docker, a container is that running process or sometimes a group of processes, which are isolated and have their own filesystems, networks and process view. It shares the host machine's kernel unlike Virtual machines which require separate guest Operating systems.
 
 ## 4. Application Dependencies
@@ -43,7 +43,7 @@ A container is an isolated process that runs applications or parts of it. It inc
 - Virtual machines is a computing environment that functions as an isolated system with its own CPU, operating system (OS), memory, network interface and storage created from a pool of hardware resources.
 - VMs are usually single data file ex: ISO file or VMDK file.
 - Hypervisors support VM creation and management.
-- A hypervisor is software that separates a system's physical resources and devides those resources, such as CPU, memory and storage, so that virtual environments can use them as needed.\
+- A hypervisor is software that separates a system's physical resources and devides those resources, such as CPU, memory and storage, so that virtual environments can use them as needed. 
 [Reference-2](https://www.vmware.com/topics/server-virtualization)
 [Reference-3](https://www.redhat.com/en/topics/virtualization/what-is-virtualization)
 
@@ -348,6 +348,15 @@ Documenting the current web app setup modulewise.
  
    ![Database](images/DC-10.png)
  [Reference-10](https://docs.docker.com/engine/storage/drivers/)
+ 
+ In otel-console frontend, the stack is built from bottom to top
+ - Base layer pulls the official Nginx web server and alpine linux file systems from DockerHub
+ - It is then stacked with reverse-proxy routing rules on top of the default Nginx configuration
+ - In the application layer, dashboard (HTML/Javascript) is stacked into Nginx's web root directory (/usr/share/nginx/html).
+ - Individual layers are immutable.
+ - Once buily into a Docker image, all layers merge into one uunified, read-only filesystem.
+ 
+ 
  
  
  
