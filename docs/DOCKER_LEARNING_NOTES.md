@@ -217,16 +217,37 @@ Install the Docker on Ubuntu VM using the following guided steps
 5. **Docker networks:** Virtual networks that allow containers to safely communicate with each other and with the external machines or network.
 
 
+##Otel-console
+
+**otel-console** is a sample web app consisting of 3 tier architecture - front end, backend and the database.\
+
+The current status of this project is depicted in the screenshot below.
 
 
+![otel-console status](images/DC-3.png)
 
+- It is a containerized IoT open telemetery sesnsor grouping console to manage sensor group collection.
+- This project is currently being version controlled on Git.
+- The application is being developed to understand and learn how Docker can be used for application isolation,containerization, wiring and working of multi container setup and data persistence.
 
+Documenting the current web app setup modulewise.
 
+#### 1. Database
 
+![Database](images/DC-4.png)
 
+- The database provides a persistent, structured state that survives container restarts.
+- In this project, the database stores information about sensor groups and telemetry readings
+- In our set up having a separate database container decouples storage from compute.
+- We are particularly using PostgreSQL, which is an open-source relational database managment system.
+- It is the actual database server software that stores, organizes and manages the application's data using SQL.
+- In otel-console webapp, PostgreSQL is run in it's own dedicated container directly from the offcial postgres:16-alpine image
+- postgres:16-alpine image starts out completely blank, that is the postgresql engine is installed, but zero tables and no application data.
+- init.sql is the database schema which acts as the blueprint telling PostgreSQL which tables to build, (ie ex groups and telemetry).
 
-
-
-
-
-
+**How the init.sql initializes the postgresql container if the original postgre:16-alpine is immutable?**
+- postgre:16-alpine is completely immutable.
+- But it can be initialized during container start up through a pre-built hook inside the image.
+- The developers of postgres have baked a stratup script within the image that is capable of detecting and accepting initialization scripts.
+- /usr/local/bin/docker-entrypoint.sh is the startup script within the postgre-16-alpine image
+- The script is programmed to look inside a specific empty folder /docker-entrypoint-initdb.d/, every time the container boots.
