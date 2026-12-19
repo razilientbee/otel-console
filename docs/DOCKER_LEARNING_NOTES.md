@@ -493,4 +493,31 @@ Documenting the current web app setup modulewise.
 ![Image](images/DC-16.png)
 - The screenshot displays the compose logs viewed using the command **docker compose logs -f**.
 - Logs prove beneficial in tracking container exits and failures.
+
+
+## 11. Testing the otel-console V1
+
+**Container & port check**
+- First confirm if all three services are up and running.
+- Check if only the front end publishes 8080:80
+- Use the following command **docker compose ps**
+
+![Image](images/DC-17.png)
+
+Container and port check using docker ps.
+
+**Database Check**
+
+- Verify if PostgreSQL is accepting queries and if init.sql has populated the schema or not.
+- run **docker compose exec -T db psql -U otel_user -d otel_console -c "\d+"** and  **docker compose exec -T db psql -U otel_user -d otel_console -c "\dt" -c "SELECT count(*) AS groups FROM sensor_groups;"**
+- Both commands run a read-only check to verify the db container to see what the PostgreSQL created from init.sql
+- **docker compose exec -T db** runs a command inside the running db container.
+- **psql -U otel_user -d otel_console** connects to PostgreSQL as otel_user inside the otel_console database.
+- **-c "\d+"** Lists every object in the database (tables, ID sequences, indexes) along with extra details owner, persistence and size.
+ 
+ 
+ ![Image](images/DC-18.png)
+ 
+ - Because 'docker-compose.yml' configures **POSTGRES_USER: otel_user** and **POSTGRES_DB: otel_console** with default user added, run the psql checks as **otel_user** 
+ 
  
