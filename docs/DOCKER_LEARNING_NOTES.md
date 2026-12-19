@@ -497,7 +497,7 @@ Documenting the current web app setup modulewise.
 
 ## 11. Testing the otel-console V1
 
-**Container & port check**
+#### Container & port check
 - First confirm if all three services are up and running.
 - Check if only the front end publishes 8080:80
 - Use the following command **docker compose ps**
@@ -506,7 +506,7 @@ Documenting the current web app setup modulewise.
 
 Container and port check using docker ps.
 
-**Database Check**
+#### Database Check
 
 - Verify if PostgreSQL is accepting queries and if init.sql has populated the schema or not.
 - run **docker compose exec -T db psql -U otel_user -d otel_console -c "\d+"** and  **docker compose exec -T db psql -U otel_user -d otel_console -c "\dt" -c "SELECT count(*) AS groups FROM sensor_groups;"**
@@ -521,3 +521,46 @@ Container and port check using docker ps.
  - Because 'docker-compose.yml' configures **POSTGRES_USER: otel_user** and **POSTGRES_DB: otel_console** with default user added, run the psql checks as **otel_user** 
  
  
+#### End to End check using curl
+
+- The following commands tests the backend API through Nginx proxy server
+	- curl -fsS http://localhost:8080/api/health && echo
+	- curl -fsS http://localhost:8080/api/groups && echo
+	
+	![Image](images/DC-19.png)
+
+- curl checks proves that browser/client from frontend(Nginx 8080) can connect to the backend(Express /api/*) which connects to the db (PostgreSQL otel-console).
+- The output responses confirm the full API-to-database path is working cleanly through the Nginx reverse proxy server.
+
+
+- **{"status":"ok","dbTime":"2026-12-19T11:42:57.590Z"}** confirms that Nginx port 8080 forwarded /api/health to the backend container over internal Compose DNS.
+- Express handled the request and returned 200 (success)
+- dbTime proves the backend actually  executed a query against PostgreSQL (db) and got a current timestamp back.
+
+- **[{"id":1,"name":"hvac-floor-1","collection_mode":"active"},{"id":2,"name":"cleanroom-a","collection_mode":"off"}]**
+- From the output it could be observed that, backend authenticated to otel-console as otel-user (matching DB_USER / POSTGRES_USER) and queried the sensor groups.
+- The JSON arrays matches the 2 rows verified earlier in pssql, with expected coumns (id, name, collection_mode).
+
+#### End to End check via browser
+Let's now check through the browser. There are are 3 links specified in the server.js
+1. /api/health
+2. /api/groups
+3. /api/telemetry
+
+1. Health: http://localhost:8080/api/health
+![Image](images/DC-20.png)
+
+The browser returns 200 OK with JSON containing "status":"ok" and a current dbTime timestamp.
+
+
+2. Groups: http://localhost:8080/api/groups
+![Image](images/DC-21.png)
+
+The browser returns with the JSON array of seeded sensor groups (hvac-floor-1, cleanroom-a)
+
+
+3. Telemetry: http://localhost:8080/api/telemetry
+![Image](images/DC-20.png)
+
+The browser returns nothing as telemetry logs is currently empty.
+
