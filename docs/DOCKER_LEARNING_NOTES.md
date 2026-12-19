@@ -217,7 +217,7 @@ Install the Docker on Ubuntu VM using the following guided steps
 5. **Docker networks:** Virtual networks that allow containers to safely communicate with each other and with the external machines or network.
 
 
-## 9. Otel-console
+## 9. Otel-console Setup
 
 **otel-console** is a sample web app consisting of 3 tier architecture - front end, backend and the database.
 
@@ -469,6 +469,28 @@ Documenting the current web app setup modulewise.
 - When the PostgreSQL starts against a fresh, empty data directory, it automatically runs scripts in **/docker/entrypoint-initdb.d/** to create the app's tables ex sensor_groups, telemetry_logs and seed initial rows.
 - init.sql only runs on first initialization of an empty database directory. If ./db/init.sql is edited later and pgdata already has data, PostgreSQL won't re-run it automatically unless the volume is reset.
 
+
+## 10. Launching Otel-console
  
- 
+ - Once the images and docker-compose.yml are ready, launching and testing proves the three tiers actually work together.
+ - This is to check if the database initializes correctly, the reverse proxy (nginx) routes /api/ calls to Express (in backend), the UI loads on host port 8080 and data survives a restart.
+ - To instantiate and launch the designed multi-container web app, otel-console, run the following command **docker compose up -d** from ~/docker-lab/otel-console, where docker-compose.yml is stored.
+- docker compose reads the docker-compose.yml, creates the project's bridge network.
+- It then attaches pgdata and ./db/init.sql and wires the db, backend and frontend together.
+- **up**, creates and starts any missing containers
+- **-d** runs the stack in the background.
+
+ ![Image](images/DC-14.png)
+- Image shows that all the 3 containers have been instantiated and composed
+
+![Image](images/DC-15.png)
+- The above image shows the output of the command **docker compose ps**
+- It is used to check the status and port mapping.
+- **docker compose ps** lists the containers managed by docker-compose.yml project.
+- It displays their current runtime snapshot.
+- It filters to the containers defined in the current Compose project.
+
+![Image](images/DC-16.png)
+- The screenshot displays the compose logs viewed using the command **docker compose logs -f**.
+- Logs prove beneficial in tracking container exits and failures.
  
