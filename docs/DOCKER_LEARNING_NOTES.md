@@ -47,7 +47,7 @@ A container is an isolated process that runs applications or parts of it. It inc
 [Reference-2](https://www.vmware.com/topics/server-virtualization)
 [Reference-3](https://www.redhat.com/en/topics/virtualization/what-is-virtualization)
 
-## Types of Hypervisors
+#### Types of Hypervisors
 - **Type 1**: Referred to as native or bare-metal hypervisor, runs directly on the host's hardware to manage guest OSs. It takes place of a host operating system, and VM resources are scheduled directly to the hardware by the hypervisor.
 - **Type 2**: Also known as hosted hypervisor, it runs on top of conventional host operating system and provides abstraction  to guest OS running on top of it. VM resources are scheduled against a host operating system, which is then executed against the hardware.
 
@@ -176,7 +176,7 @@ Docker uses a client-server architecture at its core and has the following compo
 - It packages the application and its dependencies into a single executable unit.
 
 
-## Lab Setup
+## 8. Lab Setup
 
 Install the Docker on Ubuntu VM using the following guided steps
 
@@ -217,9 +217,9 @@ Install the Docker on Ubuntu VM using the following guided steps
 5. **Docker networks:** Virtual networks that allow containers to safely communicate with each other and with the external machines or network.
 
 
-##Otel-console
+## 9. Otel-console
 
-**otel-console** is a sample web app consisting of 3 tier architecture - front end, backend and the database.\
+**otel-console** is a sample web app consisting of 3 tier architecture - front end, backend and the database.
 
 The current status of this project is depicted in the screenshot below.
 
