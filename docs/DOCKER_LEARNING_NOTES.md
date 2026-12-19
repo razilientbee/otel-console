@@ -560,7 +560,7 @@ The browser returns with the JSON array of seeded sensor groups (hvac-floor-1, c
 
 
 3. Telemetry: http://localhost:8080/api/telemetry
-![Image](images/DC-20.png)
+![Image](images/DC-22.png)
 
 The browser returns nothing as telemetry logs is currently empty.
 
