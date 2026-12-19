@@ -354,10 +354,40 @@ Documenting the current web app setup modulewise.
  - It is then stacked with reverse-proxy routing rules on top of the default Nginx configuration
  - In the application layer, dashboard (HTML/Javascript) is stacked into Nginx's web root directory (/usr/share/nginx/html).
  - Individual layers are immutable.
- - Once buily into a Docker image, all layers merge into one uunified, read-only filesystem.
+ - Once built into a Docker image, all layers merge into one uunified, read-only filesystem.
  
- 
- 
+
+#### Creating Docker Images
+
+**Frontend image**
+
+- The command "docker build" is used for creating specified images
+- Frontend image was created using the following command
+	**docker build -t otel-console-frontend:v1 ./frontend**
+
+- Dockerfile saved within the frontend  specifies what to include in the image
+- **docker build** reads the Docker file **frontend/Dockerfile** and stacks the layers (nginx.conf and index.html) on top of nginx:alpine
+- -t otel-console-frontend:v1, names and tags (t) the resulting docker image so that it can be referenced clearly
+- ./frontend is the build context, ie the frontend in the current implementation.
+
+
+**Backend image**
+
+- **docker build -t otel-console-backend:v1 ./backend**
+- The above command build the otel'console's backend image
+- -t specifies and names the image created, in this case, the image is named as **otel-console-backend:v1**
+- It reads the backend specified Docker file, **backend/Dockerfile**, installs the dependencies specified, like package.JSON, copies the server.js and combines them into a local image **otel-console-backend:v1**
+
+
+**Database image**
+
+- **docker pull postgres:16-alpine**
+- the postgre alpine is directly pulled from the Docker Hub
+- ./db/init.sql is applied at the container startup via bind mount, rather than baking into a custom database image.
+
+   ![Database](images/DC-11.png)
+   
+ - The above image shows all the current Docker images either created locally or pulled from Docker Hub.
  
  
  
