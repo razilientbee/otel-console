@@ -385,7 +385,7 @@ Documenting the current web app setup modulewise.
 - the postgre alpine is directly pulled from the Docker Hub
 - ./db/init.sql is applied at the container startup via bind mount, rather than baking into a custom database image.
 
-   ![Database](images/DC-11.png)
+   ![Image](images/DC-11.png)
    
  - The above image shows all the current Docker images either created locally or pulled from Docker Hub.
  
@@ -397,7 +397,7 @@ Documenting the current web app setup modulewise.
 - It streamlines application development and deployment experience.
 - It simplifies managing services, networks, and volumes in a single YAML file. 
 
- ![Database](images/DC-12.png)
+ ![Image](images/DC-12.png)
  
 - The above shows the configured yaml file for otel-console web-app
 - Each item specified under the services is the runtime configuration blueprint for one container in the application that Docker compose needs to launch, network and manage.
@@ -413,8 +413,61 @@ Documenting the current web app setup modulewise.
 
 
 **Environment variables**
-- 
+- The environment block under each service in the YAML file defines the environment variables that the Docker injects into that specific container when it starts.
+- db gets PostgreSQL's bootstrap variables so the database engine initializes on first boot.
+- backend gets the connection settings, server.js reads via process.env
+- frontend does not require environment block in the current implementation
+- the block environment: sets the variable when the container starts and not when the docker builds.
 
+**Docker volumes and bind mount**
+
+ ![Image](images/DC-13.png)
+ 
+ The above image shows the current volumes defined in the YAML file.
+ 
+ **What are volumes?**
+ 
+  [Reference-12](https://docs.docker.com/engine/storage/volumes/)
+
+ - Volumes are persistent data stores for containers, created and managed by Docker.
+ - Explicitly volumes can be created using the following command: **docker volume create**
+ - It is a storage area managed outside the container's writable filesystem layer.
+ - It can be visualized as as external hard drive, which can be plugged into the container and its data lives independently of the container's lifecycle.
+ - A volume keeps the database intact across container restarts.
+ 
+ **What volume is currently defined in otel-console**
+ 
+ - The volume created is named as pgdata.
+ - It is declared in the volumes: block in the YAML file.
+ - It is attached to the db (postgres:16-alpine) service.
+ 
+ **What does it store?**
+ 
+ - It stores PostgreSQL's data directory (typically mounted at /var/lib/postgresql/data inside the container):
+ 	- System catalog files and cluster metadat
+ 	- sesor_groups and telemetry_logs tables, indexes, and WAL (write ahead log) files.
+ 	- Any inserted after the initial db/init.sql seed
+ 	
+ **Where is it stored on the host?**
+ 
+ - On a standard Linux Docker Enginer host (like the current VM), Docker places named volume under **/var/lib/docker/volumes/pgdata/_data**
+ - These can be inspected using **docker volume inspect pgdata**.
+ 
+ 
+ **What is bind mount?**
+ 
+   [Reference-13](https://docs.docker.com/engine/storage/bind-mounts/)
+   
+   - When you use a bind mount, a file or directory on the host machine is mounted from the host into the container.
+ - It links a specific file or folder directly from the host machine into the container path.
+ - Instead of Docker creating and managing a hidden storage area, both sides point to the exact same host file, so the changes made on the host are immediatly visible inside the container.
+ 
+
+**How it is used in otel-console**?
+
+- In the current stack, the bind mount is ./db/init.sql mapped into the db container's initialization directory, typically /docker-entrypoint-initdb.d/init.sql
+- When the PostgreSQL starts against a fresh, empty data directory, it automatically runs scripts in **/docker/entrypoint-initdb.d/** to create the app's tables ex sensor_groups, telemetry_logs and seed initial rows.
+- init.sql only runs on first initialization of an empty database directory. If ./db/init.sql is edited later and pgdata already has data, PostgreSQL won't re-run it automatically unless the volume is reset.
 
  
  
