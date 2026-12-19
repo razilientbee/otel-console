@@ -389,5 +389,33 @@ Documenting the current web app setup modulewise.
    
  - The above image shows all the current Docker images either created locally or pulled from Docker Hub.
  
+#### Orchestration
+
+ [Reference-11](https://docs.docker.com/compose/)
+ 
+- Docker compose is a tool for defining and running multi-container applications.
+- It streamlines application development and deployment experience.
+- It simplifies managing services, networks, and volumes in a single YAML file. 
+
+ ![Database](images/DC-12.png)
+ 
+- The above shows the configured yaml file for otel-console web-app
+- Each item specified under the services is the runtime configuration blueprint for one container in the application that Docker compose needs to launch, network and manage.
+- Docker compose is a tool for defining and running multi-container applications.
+- Compose simplifies the control of the entire stack, making it easy to manage services, networks and volumes in a single YAML configuration file.
+- With a single command, all the services can be created and run from this configuration file.
+- Service in docker-compose.yml results in a running container. It defines how Docker should instantiate and wire that image at runtime, with environment variables to inject and which volumes to mount, which ports to open etc.
+
+
+**Why Docker calls it a service instead of containers?**
+- The name given to a service directly becomes its network address and is used as internal DNS hostname within the Docker's private virtual network
+- Locally, each service instantiates a single container, but when the scenario is moved to a cloud environment, like AWS ECS, that same "service" concept lets multiple container run behind the load balancer.
+
+
+**Environment variables**
+- 
+
+
+ 
  
  
