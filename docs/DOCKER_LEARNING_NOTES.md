@@ -671,7 +671,41 @@ This completes intended otel-console v2 changes.
 
 
 
+## 12. Understanding how to deploy containers in AWS
 
+#### Container Registry vs container runtime on the cloud
+
+- While deploying a containerized app onto the cloud, it is necessary to understand the separation between where images are stored and where the containers run.
+
+**Registry**
+- Amazon ECR - [Reference-15](https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html)
+- Amazon Elastic Container Registry (Amazon ECR) is an AWS managed container image registry service that is secure, scalable, and reliable. 
+- Amazon ECR supports private repositories with resource-based permissions using AWS IAM. This is so that specified users or Amazon EC2 instances can access your container repositories and images. 
+- You can use your preferred CLI to push, pull, and manage Docker images, Open Container Initiative (OCI) images, and OCI compatible artifacts.
+- Amazon ECR Lifecycle policies help with managing the lifecycle of the images in your repositories.
+- Image scanning helps in identifying software vulnerabilities in your container images.
+- Cross-Region and cross-account replication makes it easier for you to have your images where you need them.
+- Pull through cache rules provide a way to cache repositories in an upstream registry in your private Amazon ECR registry.
+
+**Compute Host**
+- A compute host is a virtual machine that runs the Docker daemon and executes the containers.
+- Amazon EC2 - [Reference-16](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html)
+- Amazon Elastic Compute Cloud (Amazon EC2) provides on-demand, scalable computing capacity in the Amazon Web Services (AWS) cloud.
+- Amazon EC2 instance is essentially a virtual machine running inside the AWS infrastructure. [Reference-17](https://builder.aws.com/content/3JvN9sTRAG2I8HnuqrfPGGriQ2G/amazon-ec2-explained-your-first-virtual-server-on-aws)
+- Using Amazon EC2 reduces hardware costs so you can develop and deploy applications faster.
+- You can use Amazon EC2 to launch as many or as few virtual servers as you need, configure security and networking, and manage storage. 
+- You can add capacity (scale up) to handle compute-heavy tasks, such as monthly or yearly processes, or spikes in website traffic. 
+- When usage decreases, you can reduce capacity (scale down) again.
+
+**Amazon EC2 features**
+
+- **Instances:** Virtual servers.
+- **Amazon Machine Images (AMIs):** Preconfigured templates for your instances that package the components you need for your server (including the operating system and additional software).
+- **Instance types:** Various configurations of CPU, memory, storage, networking capacity, and graphics hardware for your instances.
+- **Amazon EBS volumes:** Persistent storage volumes for your data using Amazon Elastic Block Store (Amazon EBS).
+- **Instance store volumes:** Storage volumes for temporary data that is deleted when you stop, hibernate, or terminate your instance.
+- **Key pairs:** Secure login information for your instances. AWS stores the public key and you store the private key in a secure place.
+- **Security groups:** A virtual firewall that allows you to specify the protocols, ports, and source IP ranges that can reach your instances, and the destination IP ranges to which your instances can connect.
 
 
 
