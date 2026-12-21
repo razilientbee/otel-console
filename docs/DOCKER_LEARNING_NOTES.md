@@ -649,6 +649,24 @@ Once you update the the pgdata viw seed-v2.sql script, verify the table schemas 
 ![Image](images/DC-29.png)
 
 
+#### Understanding what happens when db container is stopped and then started.
+ 
+ **Stopping the db container (stop or down)**
+ 
+ - PostgreSQL receives a shutdown signal, it flushes dirty buffers to disk, closes active client connections, writes a clean checkpoint, and exits.
+ - A clean checkpoint means PostgreSQL flushes modified data pages from memory to the actual table/index data files on to the disk that is the PostgreSQL writes modified pages into its data files (like base/...) inside the PGDATA directory—which in the current setup is backed by the pgdata volume.
+ - Uncommitted transactions are discarded.
+ - The pgdata volume stays intact with the otel-console database, sensor_groups and telemetry_logs rows.
+ - Requests to /api/health, /api/groups and /api/telemetry fail when db is down.
+ - WAL or write ahead logs can be viewed as a journal of changes and it is saved in mounted volume, pgdata.
+ 
+ 
+ **Starting the db container (start or up)**
+ 
+ - PostgreSQL mounts pgdata, checks the file/WAL for crash recovery and opens an existing cluster.
+ - init.sql does not run again because pgdata is already initialized.
+ - v1 + seed-v2.sql data becomes queryable again.
+
 
 
 
