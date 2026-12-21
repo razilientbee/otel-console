@@ -667,6 +667,7 @@ Once you update the the pgdata viw seed-v2.sql script, verify the table schemas 
  - init.sql does not run again because pgdata is already initialized.
  - v1 + seed-v2.sql data becomes queryable again.
 
+This completes intended otel-console v2 changes.
 
 
 
