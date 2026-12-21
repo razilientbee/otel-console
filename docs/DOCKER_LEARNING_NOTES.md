@@ -569,6 +569,8 @@ This completes otel-console V1.
 
 ## 11. Otel-console v2
 
+#### v1 testing and confirmation
+
 First, let's start with testing the existing setup.
 
  - **docker compose down && docker compose up -d**
@@ -599,7 +601,27 @@ First, let's start with testing the existing setup.
 -Each service registers its name with an internal DNS server, so containers can reach each other using the service name directly.
 [Reference-14](https://docs.docker.com/compose/how-tos/networking/)
 
+#### Otel-console frontend update
 
+- The frontend of otel-console is updated by integrating a tailwind CSS template which provides a clean dashboard UI to the console.
+- It also includes an explicit "Fetch from DB" call to action that pulls live data from the database.
+- Update the index.html code and run the following command:
+- **docker compose up -d --build frontend**
+
+![Image](images/DC-24.png)
+
+- docker compose up reconciles the desired state defined in docker-compose.yml creating missing networks or volumes and starting or recreating the containers as required.
+- -d runs this process in the detached mode in the background
+- --build option builds the image for taget service before starting them
+- frontend scopes the command to only the frontend service.
+- This command does not create duplicate commands, if already the service mentioned in the command is instantiated and running.
+- This due to Compose managing the containers using project + service identity which is deterministic naming and hence it keeps a single active frontend instance per project.
+
+- To verify if the changes are reflected, verify the UI via the browser by typing http://localhost:8080/
+
+![Image](images/DC-26.png)
+
+The above image shows how otel-console UI is rendered on the browser.
 
 
 
