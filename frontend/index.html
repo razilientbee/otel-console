@@ -1,60 +1,251 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OTel Telemetry Console</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #e2e8f0; }
-    h1, h2 { color: #38bdf8; }
-    .card { background: #1e293b; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
-    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
-    th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #334155; }
-    th { color: #94a3b8; font-size: 0.85rem; text-transform: uppercase; }
-    button { background: #0284c7; color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; }
-    button:hover { background: #0369a1; }
-  </style>
+  <title>otel-console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body>
-  <h1>OTel Telemetry Console</h1>
-  <div class="card">
-    <strong>Backend &amp; DB Status:</strong> <span id="health">Checking...</span>
-    <button style="float:right" onclick="loadAll()">Refresh</button>
-  </div>
-  <div class="card">
-    <h2>Sensor Groups</h2>
-    <div id="groups">Loading...</div>
-  </div>
-  <div class="card">
-    <h2>Recent Telemetry Logs</h2>
-    <div id="telemetry">Loading...</div>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <div class="max-w-6xl mx-auto px-6 py-8 space-y-6">
+    <!-- Header + Manual DB Fetch Trigger -->
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight">otel-console</h1>
+        <p id="status-line" class="text-xs text-slate-400 mt-1">
+          Click "Fetch from DB" to query /api/health, /api/groups, and /api/telemetry.
+        </p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="health-badge" class="px-2.5 py-1 text-xs rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+          Idle
+        </span>
+        <button
+          id="fetch-db-btn"
+          type="button"
+          class="px-4 py-2 text-sm font-medium rounded-md bg-sky-600 hover:bg-sky-500 disabled:opacity-50 disabled:cursor-not-allowed transition"
+        >
+          Fetch from DB
+        </button>
+      </div>
+    </header>
+
+    <!-- Error Banner -->
+    <div id="error-banner" class="hidden rounded-lg border border-rose-800 bg-rose-950/60 px-4 py-3 text-sm text-rose-200"></div>
+
+    <!-- Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+        <div class="text-xs text-slate-400">Sensor Groups</div>
+        <div id="stat-groups" class="text-2xl font-semibold mt-1">—</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+        <div class="text-xs text-slate-400">Active Groups</div>
+        <div id="stat-active" class="text-2xl font-semibold mt-1">—</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+        <div class="text-xs text-slate-400">Telemetry Rows</div>
+        <div id="stat-telemetry" class="text-2xl font-semibold mt-1">—</div>
+      </div>
+    </section>
+
+    <!-- Sensor Groups Table -->
+    <section class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+        <h2 class="font-medium">Sensor Groups</h2>
+        <button id="clear-filter-btn" type="button" class="hidden text-xs text-sky-400 hover:underline">
+          Clear group filter
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
+            <tr>
+              <th class="px-4 py-2.5">ID</th>
+              <th class="px-4 py-2.5">Name</th>
+              <th class="px-4 py-2.5">Collection Mode</th>
+            </tr>
+          </thead>
+          <tbody id="groups-body" class="divide-y divide-slate-800">
+            <tr><td colspan="3" class="px-4 py-6 text-center text-slate-500">No data fetched yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Telemetry Logs Table -->
+    <section class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+        <h2 class="font-medium">Telemetry Logs</h2>
+        <span id="filter-label" class="text-xs text-slate-400">Showing all groups</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase">
+            <tr>
+              <th class="px-4 py-2.5">ID</th>
+              <th class="px-4 py-2.5">Group</th>
+              <th class="px-4 py-2.5">Sensor ID</th>
+              <th class="px-4 py-2.5">Value</th>
+              <th class="px-4 py-2.5">Received At</th>
+            </tr>
+          </thead>
+          <tbody id="telemetry-body" class="divide-y divide-slate-800">
+            <tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">No data fetched yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </div>
 
   <script>
-    function renderTable(rows) {
-      if (!rows || rows.length === 0) return '<p>No records found.</p>';
-      const cols = Object.keys(rows[0]);
-      const header = cols.map(c => `<th>${c}</th>`).join('');
-      const body = rows.map(r => `<tr>${cols.map(c => `<td>${r[c]}</td>`).join('')}</tr>`).join('');
-      return `<table><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table>`;
+    let groups = [];
+    let telemetry = [];
+    let selectedGroupName = null;
+
+    const fetchBtn = document.getElementById('fetch-db-btn');
+    const errorBanner = document.getElementById('error-banner');
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
-    async function loadAll() {
+    function setError(message) {
+      if (!message) {
+        errorBanner.classList.add('hidden');
+        errorBanner.textContent = '';
+        return;
+      }
+      errorBanner.textContent = message;
+      errorBanner.classList.remove('hidden');
+    }
+
+    async function fetchFromDb() {
+      fetchBtn.disabled = true;
+      fetchBtn.textContent = 'Fetching...';
+      setError('');
+
       try {
-        const h = await fetch('/api/health').then(r => r.json());
-        document.getElementById('health').textContent = h.status === 'ok' ? `Connected (DB time: ${h.dbTime})` : 'Error';
+        const [healthRes, groupsRes, telemetryRes] = await Promise.all([
+          fetch('/api/health', { cache: 'no-store' }),
+          fetch('/api/groups', { cache: 'no-store' }),
+          fetch('/api/telemetry', { cache: 'no-store' })
+        ]);
 
-        const groups = await fetch('/api/groups').then(r => r.json());
-        document.getElementById('groups').innerHTML = renderTable(groups);
+        if (!healthRes.ok || !groupsRes.ok || !telemetryRes.ok) {
+          throw new Error(
+            `HTTP error — health:${healthRes.status}, groups:${groupsRes.status}, telemetry:${telemetryRes.status}`
+          );
+        }
 
-        const logs = await fetch('/api/telemetry').then(r => r.json());
-        document.getElementById('telemetry').innerHTML = renderTable(logs);
+        const health = await healthRes.json();
+        groups = await groupsRes.json();
+        telemetry = await telemetryRes.json();
+
+        const badge = document.getElementById('health-badge');
+        const isOk = health.status === 'ok';
+        badge.textContent = isOk ? 'DB Healthy' : 'Degraded';
+        badge.className = isOk
+          ? 'px-2.5 py-1 text-xs rounded-full bg-emerald-950 text-emerald-300 border border-emerald-800'
+          : 'px-2.5 py-1 text-xs rounded-full bg-amber-950 text-amber-300 border border-amber-800';
+
+        document.getElementById('status-line').textContent =
+          `Last fetched: ${new Date().toLocaleTimeString()} · DB time: ${health.dbTime ?? 'n/a'}`;
+
+        document.getElementById('stat-groups').textContent = groups.length;
+        document.getElementById('stat-active').textContent =
+          groups.filter(g => g.collection_mode === 'active').length;
+        document.getElementById('stat-telemetry').textContent = telemetry.length;
+
+        renderGroups();
+        renderTelemetry();
       } catch (err) {
-        document.getElementById('health').textContent = 'API Unreachable';
+        setError(`Failed to fetch from DB: ${err.message}`);
+      } finally {
+        fetchBtn.disabled = false;
+        fetchBtn.textContent = 'Fetch from DB';
       }
     }
 
-    loadAll();
+    function renderGroups() {
+      const tbody = document.getElementById('groups-body');
+      if (!groups.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-6 text-center text-slate-500">No sensor groups found</td></tr>';
+        document.getElementById('clear-filter-btn').classList.add('hidden');
+        return;
+      }
+
+      tbody.innerHTML = groups.map(g => {
+        const active = selectedGroupName === g.name;
+        const modeClass = g.collection_mode === 'active'
+          ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
+          : 'bg-slate-800 text-slate-300 border-slate-700';
+
+        return `
+          <tr data-group-name="${escapeHtml(g.name)}" class="group-row cursor-pointer hover:bg-slate-800/60 ${active ? 'bg-sky-950/40' : ''}">
+            <td class="px-4 py-2.5 font-mono text-xs text-slate-400">${escapeHtml(g.id)}</td>
+            <td class="px-4 py-2.5 font-medium">${escapeHtml(g.name)}</td>
+            <td class="px-4 py-2.5">
+              <span class="px-2 py-0.5 text-xs rounded border ${modeClass}">${escapeHtml(g.collection_mode)}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('.group-row').forEach(row => {
+        row.addEventListener('click', () => toggleGroup(row.dataset.groupName));
+      });
+
+      document.getElementById('clear-filter-btn').classList.toggle('hidden', selectedGroupName === null);
+    }
+
+    function renderTelemetry() {
+      const rows = selectedGroupName === null
+        ? telemetry
+        : telemetry.filter(t => t.group_name === selectedGroupName);
+
+      document.getElementById('filter-label').textContent = selectedGroupName === null
+        ? 'Showing all groups'
+        : `Filtered: ${selectedGroupName}`;
+
+      const tbody = document.getElementById('telemetry-body');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">No telemetry rows (empty array)</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(t => `
+        <tr>
+          <td class="px-4 py-2.5 font-mono text-xs text-slate-400">${escapeHtml(t.id)}</td>
+          <td class="px-4 py-2.5">${escapeHtml(t.group_name ?? '—')}</td>
+          <td class="px-4 py-2.5 font-mono text-xs">${escapeHtml(t.sensor_id ?? '—')}</td>
+          <td class="px-4 py-2.5 font-mono">${escapeHtml(t.metric_value ?? '—')}</td>
+          <td class="px-4 py-2.5 text-xs text-slate-400">
+            ${t.received_at ? escapeHtml(new Date(t.received_at).toLocaleString()) : '—'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function toggleGroup(name) {
+      selectedGroupName = selectedGroupName === name ? null : name;
+      renderGroups();
+      renderTelemetry();
+    }
+
+    document.getElementById('clear-filter-btn').addEventListener('click', () => {
+      selectedGroupName = null;
+      renderGroups();
+      renderTelemetry();
+    });
+    fetchBtn.addEventListener('click', fetchFromDb);
+
+    fetchFromDb();
   </script>
 </body>
 </html>

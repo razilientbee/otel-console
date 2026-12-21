@@ -624,9 +624,29 @@ First, let's start with testing the existing setup.
 The above image shows how otel-console UI is rendered on the browser.
 
 
+#### Otel-console db update
 
+- Added a seed-v2.sql script which adds dummy data into the existing PostgreSQL tables: sensor_groups and telemetry_logs without wiping pgdata or recreating the database volume.
+- init.sql is not re-executed.
+- Because, init.sql only ran during first time db initialization when the data directory, pgdata was empty. Once it ran, v1 schema and initial rows already persists inside the  pgdata volume or the directory.
+- The seed-v2.sql script is run on top of the existing database state. The original tables and rows created by init.sql stays in place alongside the newly added rows.
+- If in case pgdata is wiped out, init.sql would run first on empty init and seed-v2.sql would still need to be applied separately.
+- Also, PostgreSQL does not require to run --build or mount beacuse, there is no custom Dockerfile or image build and the db uses a service that uses an upstream image- postgres:16-alpine.
+- The command **docker compose exec -T db psql -U otel_user -d otel_console < db/seed-v2.sql** feeds the seed-v2.sql file over stdin into the psql client inside the already-running db container.
 
+Once you update the the pgdata viw seed-v2.sql script, verify the table schemas using the following command
+- **docker compose exec -T db psql -U otel_user -d otel_console -c "\d sensor_groups" -c "\d telemetry_logs"**
+- The image below shows the output of the same.
 
+![Image](images/DC-27.png)
+
+- Once the database has been updated, update the index.html to match the updated schema.
+- Next, rebuild and verify using **docker compose up -d --build frontend**
+- Verify through the browser if the console fetches the data and displays it correctly using the address  http://localhost:8080/.
+- The images below shows the updated dashboard which fetches and reflects the data stored in the database.
+
+![Image](images/DC-28.png)
+![Image](images/DC-29.png)
 
 
 
