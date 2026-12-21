@@ -564,3 +564,70 @@ The browser returns with the JSON array of seeded sensor groups (hvac-floor-1, c
 
 The browser returns nothing as telemetry logs is currently empty.
 
+This completes otel-console V1.
+
+
+## 11. Otel-console v2
+
+First, let's start with testing the existing setup.
+
+ - **docker compose down && docker compose up -d**
+
+ - **docker compose ps**
+
+ - **curl -fsS http://localhost:8080/api/health && echo**
+ 
+ 
+![Image](images/DC-23.png)
+
+- docker compose down stops all the services, in this case, it stops frontend, backend and db.
+- It deletes the container instances themselves along with any temporary, unwritten data associated with them.
+- Remove the compose bridge network.
+- Removes any named volumes like pgdata unless --volumes is passed
+- **docker compose up -d** recreates the Compose network
+- Instantiates brand new containers from the existing local images.
+- Re-attaches the existing pgdata volume, so that the PostgreSQL rows survive even though the db container itself new.
+- **docker compose ps** confirms if the instances are running and healthy.
+- **curl -fsS http://localhost:8080/api/health checks if the db data is accessible or not.
+
+
+**What is a bridge network?**
+- By deafult, Compose sets up a single network for the created app.
+- Each container of each serves joins this default network and is reachable by other containers on that network and is discoverable by its service name.
+- This network uses the bridge driver.
+- when **docker compose up** is run, Compose creates a network named <project-name>_default and attaches all services to it.
+-Each service registers its name with an internal DNS server, so containers can reach each other using the service name directly.
+[Reference-14](https://docs.docker.com/compose/how-tos/networking/)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
