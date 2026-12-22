@@ -708,12 +708,26 @@ This completes intended otel-console v2 changes.
 - **Security groups:** A virtual firewall that allows you to specify the protocols, ports, and source IP ranges that can reach your instances, and the destination IP ranges to which your instances can connect.
 
 
+## 12. VPC and networking
 
+- AWS VPC Basics
+[Reference-18](https://www.youtube.com/watch?v=43tIX7901Gs)
 
+**What is VPC?**
+[Reference-19](https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html)
 
+- Amazon VPC (Virtual Private Cloud) is a logically isolated virtual network in AW where resources like EC2 and databases can be launched and controlled with defined IP ranges, subnets, routing and security rules.
+- Subnets are smaller slices or parts of VPC that live in a single availability zone, commonly split into public subnets (for internet-facing resources) and private subnets (for internal services and databases)
+- Route tables are used to define rules that decide where the network traffic goes inside the VPC , between subnets or out to gateways.
+- Gateways allow the resources in public subnets talk directly to the internet (one per VPC).
+- NAT gateway lets private subnet resources initiate outbound internet access while blocking unsolicited inbound traffic.
 
+**Amazon VPC**
+![Image](images/DC-30.png)
 
-
+- AWS  resources can be launched in isolated virtual networks defined in the Amazon VPC.
+- This virtual network closely resembles a traditional network that one would operate in a data center, along with benefits of using the scalable infrastructure of AWS.
+- The above image shows an example VPC with one VPC subnet for each of the availability zones.
 
 
 
