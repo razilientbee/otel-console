@@ -729,6 +729,71 @@ This completes intended otel-console v2 changes.
 - This virtual network closely resembles a traditional network that one would operate in a data center, along with benefits of using the scalable infrastructure of AWS.
 - The above image shows an example VPC with one VPC subnet for each of the availability zones.
 
+**Understanding how networking is used in AWS**
+
+- At its core, an EC2 instance is a virtual machine which is an isolated guest OS running on top of AWS hypervisor hardware.
+- Multiple containers can be run within a single EC2 instance as well they could also be spread across multiple EC2 instances.
+- When running multiple containers within a single EC2 instance, it should be noted that all of them share the same host's kernel, CPU, RAM and disk bandwidth. So if there is a noisy container, it can starve neighbors unless resource limits have been specified.
+- That is why for scaling and tolerance, multiple containers are often deployed across multiple EC2 instances.
+- Example, two EC2 instances in different Availability Zones (AZs) each running frontend + backend, while PostgreSQL lives on a dedicated DB host or Amazon RDS.
+- In production, and orchestrator could be used to manage distributed EC2 instances.
+
+**Networking between different EC2 instances**
+
+- Managed by the VPC , route tables and security groups
+- Each EC2 instance has a network card (ENI) with a private IP inside a VPC (in public or private subnets)
+- Route tables decide where packets go (same VPC, anothe AZ, Internet Gateway, or NAT Gateway)
+- Security Groups act as stateful firewalls around each instance.
+
+
+**Networking between containers inside the same EC2**
+
+- Managed by the container runtime (Docker) on that VM
+- Docker creates virtual bridges/namespaces inside the OS , so containers talk by sevice name over internal IPs
+- AWS SEcurity Groups do not see this traffic unless a container publishes a port to EC2 host.
+
+
+**Networking between containers across distributed EC2 instances**
+
+- Managed by an orchestrator, overlay/CNI network, or VPC-level task networking.
+- When containers run different EC2 instances, a single VMs internal Docker bridge isn't enough anymore.
+- Say if containers on server A needs to find a way to find and reach containers on server B. 
+
+**Acronyms**
+
+1. EC2: Elastic Compute Cloud (AWS virtual machines)
+2. VPC: Virtual Private Cloud (your isolated virtual network in AWS)
+3. IP: Internet Protocol (network address assigned to a machine or container)
+4. ECS: Elastic Container Service (AWS's built-in container orchestrator)
+5. awsvpc: AWS VPC networking mode (a specific ECS  network setting)
+6. ENI: Elastic Network Interface (a virtual network card attached to an AWS resource)
+7. EKS: Elastic Kubernetes Service (AWS's managed Kubernetes service)
+8. CNI: Container Network Interface ( a plugin standard that wires up container networking)
+9. VXLAN: Virtual Extensible Local Area Network ( a protocol that wraps network packets inside other packets to create a virtual network across machines)
+
+
+**Three aproaches in which multi-host container networking works**
+
+**1. ECS awsvpc (each container group gets its own real AWS network card)**
+
+- Instead of hiding containers behind the EC2's instance's single IP address, AWS attaches a dedicated virtual network card (ENI) directly to each ECS task (a group of 1+ containers)
+- Every task gets its own real VPC IP address, just like a mini EC2 instance. That means standard AWS Security Groups and VPC routing control container-to-container traffic directly without requiring any extra virtual network layer.
+
+**2. Kubernetes/EKS with a CNI plugin**
+[Reference-20](https://kubernetes.io/docs/concepts/overview/)
+
+-  Kubernetes is an open-source container orchestration system that automates deploying, scaling and managing containerized applications across clusters of machines.
+- Docker packages and runs individual containers, while Kubernetes manages and scales many containers across multiple servers.
+- In Kuberetes, containers run inside Pods.
+- When a Pod starts on an EC2 woker node, a networking plugin (CNI) automatically assigns it an IP address and sets up the routing rules so Pods on different EC2 instances can talk directly without port-mapping collisions.
+- On AWS EKS , the default CNI plugin hands out real VPC IPs to POds, while Kubernetes Network Policies (or SEcurity Groups for Pods) control who is allowed to talk to whom.
+
+
+**3. Overlay Network / Service Mesh (A virtual network built on top of the EC2 network)**
+
+- Tools like Docker Swarm, Cilium, or a service mesh (like Istio/Linkerd) wrap container packets inside regular EC2-to-EC2 packets (using tunneling protocols like VXLAN) so all containers feel like they are plugged into one giant virtual switch across every server. 
+
+- Because container IPs change constantly when containers restart or scale, these setups rely on built-in service discovery (internal DNS) or load balancers so frontend always finds backend by name rather than a hardcoded IP.
 
 
 
