@@ -797,6 +797,56 @@ This completes intended otel-console v2 changes.
 
 
 
+## 13. EC2 and container networking in depth.
+
+**Container Addressing**
+
+- When a single container is instantiated on a VM  like in Docker or EC2, the container gets access to two IPs: a private container IP assigned by the container runtime inside the VM, and the VMs own VPC/public IPs assigned by AWS outside it.
+- The private IP assigned to the container is given by the container runtime/network daemon (Docker's IPAM - IP Address Management)
+- This IP address is only meaningful within the VM.
+- VMs AWS IPs are assigned by AWS/VPC/ DHCP when the EC2 instance's ENI (Elastic Network Interface) is created.
+
+**What is Docker bridge network?**
+
+- A Docker bridge network is a private, virtual network that Docker creates inside a single host machine (like one EC2 instance or a VM) so containers attached to it can talk to each other.
+- It is a default method by which containers connect on a single machine.
+
+[Reference-21](https://docs.docker.com/engine/network/drivers/bridge/)
+
+- Each container connected to the bridge network has a network interface with addresses in the network's subnet.
+![Image](images/DC-31.png)
+[Reference-22](https://adex.ltd/docker-bridge-networking-setup-connection-and-troubleshooting)
+
+**Container Networking**
+[Reference-23](https://docs.docker.com/engine/network/)
+
+- Container networking refers to the ability for containers to connect to and communicate with each other and with non-docker network services.
+- Containers have networking enabled by default, and they can make outgoing connections.
+- A container only sees the network interface it's attached to with an IP address, a gateway, a routing table, DNS services and other networking details.
+- When Docker Engine on Linux starts for the first time, it has a single built-in network called the **"default bfridge"** network.
+- Containers attached  to the default bridge have access to network services outside the Docker host.
+- They use "masquerading" which means, if the Docker host has Internet access, no additional configuration is needed for the container to have Internet access.
+
+- Example: Here is a command that instantiates a temporary container, sends one network check to docker.com, and then deletes the container as soon as it finishes.
+- This proves the outbound connectivity works from inside the container, through the docker bridge network, to the host VM and eventually the outside network.
+
+![Image](images/DC-32.png)
+
+- busybox is a tiny Linux image used for quick testing/debugging.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
