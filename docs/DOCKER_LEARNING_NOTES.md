@@ -962,4 +962,40 @@ Verifiability command
 
 - In AWS terms, otel-backend-lab in its app tier while allowing egress/and ingress to DB tier on 5432, similar to updating security Group rule or attaching an interface/route rather than opening the database to the whole VPC or Internet.
 
+- **Note**: Ingress means data or traffic going into a network or system, and egress means data or traffic going out of it
+
+#### 5. Add the edge tier (otel-edge-lab) on edge_net
+
+- Create a lightweight ingress/proxy container on edge_net.
+
+docker run -d --name otel-edge-lab \
+  --network edge_net \
+  busybox \
+  sleep 3600
+- **run** creates and starts a container from an image.
+- **-d** Detached mode; runs in the background.
+- **--name otel-edge-lab** assigns the container name for the edge tier.
+- **--network edge_net** attaches it solely to edge_net.
+- **busybox** minimal image with nc for reachability checks.
+- **sleep 3600** keeps the container alive for 1 hour.
+
+- This starts a stand-in edge/ingress container attached only to edge_net so as to verify if the edge tier cannot jump straight to app_net or db_net.
+
+![Image](images/DC-40.png)
+
+#### 6. Mapping it to AWS Networking
+
+- Docker user-defined bridge networks (edge_net, app_net, db_net) $\approx$ Subnets / network segments separating tiers.
+- No shared network between edge_net and db_net $\approx$ No route/interface connecting the public/ingress tier directly to the isolated data tier.
+- Explicit docker network connect db_net otel-backend-lab $\approx$ Intentionally allowing traffic across a boundary (analogous to tightening Security Groups and routing only through the app tier).
+
+**Learning checkpoint**
+- In the current lab experiment involving creating a custom container networking, three custom networks were created.
+- The three isolated bridge networks are edge_net, app_net and db_net.
+- They separate the ingress, application and the database tiers.
+- These networks were created outside docker compose using "docker network create", so they aren't project-prefixed by Compose.
+- otel-db-lab runs postgres:16alpine with no -p host port published and is attached to db_net.
+- Instead of custom otel-console backend image, backend stand-in was used.
+- After initial verification of connectivity returned "BLOCKED" for app_net, otel-backend-lab was bridged to db_net.
+- The term bridging refers to simply attaching one container to a second Docker network while keeping it connected to the first network, in this case the container otel-backend-lab was initially connected to app_net is now being bridged and added to db_net as well.
 
