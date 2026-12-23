@@ -836,22 +836,130 @@ This completes intended otel-console v2 changes.
 
 
 
+**Inspecting Docker Network**
+
+- **docker network ls** lists all Docker networks that currently exist on the machine.
+![Image](images/DC-33.png)
+
+- Its observed that there are 4 networks on the VM where otel-console is implemented.
+- Among these, three are built-in defaults and one is created automatically by Docker Compose for the otel-console project.
+- All the four networks have the scope as local, which indicates that they only exist within this single VM.
+- **bridge** is Docker's default virtual switch on this VM. It is created automatically by the Docker daemon when Docker starts. Any random container can join it if a network isn't specified.
+- **host** skips container network isolation and uses the VM's network directly.
+- **none** disables the networking completely, it only allows loopback (lo) traffic.
+- **otel-console_default** is the user-defined bridge created by Compose so that the otel-console containers can talk to each other by sevice name. Only the sevices in that project join it by default, and Docker gives them a built-in DNS so containers can talk by service name like db or frontend.
 
 
 
+## 14. Custom Network Creation
+
+#### 1. Create three custom networks
+
+- Create three separate networks
+	- edge_net (public/ingress boundary): proxy (Nginx) is the only container that publishes a host port (-p 8080:80).
+	- app_net (application tier): frontend and backend can talk to each other by DNS; no host ports published.
+	- db_net (data tier): db (PostgreSQL with pgdata) is isolated from edge_net and frontend; no host ports published.
+	
+- Use the following commands to create these networks.
+	- **docker network create edge_net**
+	- **docker network create app_net**
+	- **docker network create db_net**
+	
+![Image](images/DC-34.png)
+- The above image shows that all three networks have been created and assigned network id successfully.
+- Verified using **docker network ls**
+
+- edge_net holds the proxy/entry container which is only container that is allowed to expose a port to the VM or the host.
+- app_net holds the frontend and backedn so they can talk to each other while being hidden from direct outside access.
+- db_net holds the PostgreSQL and  nothing outside can reach it.
+- THis same idea can be translated to AWs, with separate networks resembling VPC subnets, keeping the database off the public internet with private/isolated db subnet.
+
+#### 2. Start db container
+
+- Start the db container first by running the following command.
+- docker run -d --name otel-db-lab \
+  --network db_net \
+  -e POSTGRES_DB=otel_console \
+  -e POSTGRES_USER=otel_user \
+  -e POSTGRES_PASSWORD=otel_pass \
+  -v otel_pgdata_lab:/var/lib/postgresql/data \
+  postgres:16-alpine**
+  
+ ![Image](images/DC-35.png)
+ 
+- **run** creates a new container from an image and starts it.
+- **-d** is Detached mode i.e, runs the container in the background and returns your terminal prompt.
+- **--name** otel-db-lab — Assigns a friendly name so you can inspect, exec into, or stop it without memorizing a container ID.
+- **--network db_net** attaches the container only to db_net (your isolated data tier).
+- **-e KEY=VALUE** sets environment variables inside the container:
+
+	- POSTGRES_DB=otel_console — Database created on initial boot.
+	- POSTGRES_USER=otel_user — Superuser/application login name.
+	- POSTGRES_PASSWORD=otel_pass — Password for that user.
+
+- **-v otel_pgdata_lab:/var/lib/postgresql/data** mounts a named Docker volume (otel_pgdata_lab) to PostgreSQL's data directory so tables and rows survive container recreation.
+- **postgres:16-alpine**. the image to run (PostgreSQL 16 on a minimal Alpine Linux base).
+	
+**Verify the creation**
+
+- **docker inspect otel-db-lab --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} ({{.IPAddress}}) {{end}}'**
+
+![Image](images/DC-36.png)
+
+- inspect prints the low level JSON metadata for otel-db-lab.
+- --format '...' uses a Go template to print only each attached network name and its assigned container IP address.
+
+#### 3. Start otel-backend on app_net
+
+- Run the following command to create and run the backend container in app-net network.
+
+docker run -d --name otel-backend-lab \
+  --network app_net \
+  busybox \
+  sleep 3600
+
+![Image](images/DC-37.png)
+
+- This creates and starts a lightweight stand-in backend container attached only to app-net (with no connection to db_net), keeping it alive for 1 hour.
+- **run**: reates a new container from an image and starts it.
+- **-d** runs in detached mode; runs the container in the background and returns your terminal prompt.
+- **--name otel-backend-lab** assigns a clear name so you can target it with docker exec and cleanup commands later.
+- **--network app_net** attaches the container solely to app_net (the application tier), keeping it separated from db_net.
+- **busybox** is a inimal Linux image (~4 MB) that bundles utilities like nc (netcat) and ping.
+- **sleep 3600** keeps PID 1 running for 3,600 seconds (1 hour) so the container stays up instead of exiting immediately.
+
+- Verify the isolation using **docker exec otel-backend-lab nc -zw2 otel-db-lab 5432 && echo "REACHABLE" || echo "BLOCKED"**
+
+![Image](images/DC-38.png)
+
+- **exec** runs a command inside the already-running otel-backend-lab container.
+- **nc** sepcifies Netcat TCP probe:
+- **-z** zero-I/O scan mode (checks if the port accepts connections without sending data).
+- **-w2** is 2-second timeout so blocked checks fail quickly.
+- **otel-db-lab 5432** is the target hostname and PostgreSQL port.
+- **&& echo "REACHABLE" || echo "BLOCKED"** prints REACHABLE on success or BLOCKED on failure.
 
 
+#### 4. Bridge otel-backend-lab onto db_net
 
+- Test explicitly to the allow side of network segmentation, i.e, connecting otel-backend-lab to db_net without removing it from app_net.
+- Run **docker network connect db_net otel-backend-lab**.
+- Verify using **docker exec otel-backend-lab nc -zw2 otel-db-lab 5432 && echo "REACHABLE" || echo "BLOCKED"**
 
+![Image](images/DC-39.png)
 
+- Attaches the already-running otel-backend-lab container to a second Docker network (db_net) so it now spans both app_net and db_net acting as a multihomed bridge between tiers.
 
+- **network connect** Subcommand that joins a running or stopped container to an existing network.
+- **db_net** Target network to attach.
+- **otel-backend-lab** Name of the container being connected.
 
+Verifiability command
+- **exec** Runs a command inside otel-backend-lab.
+- **nc -zw2** Zero-I/O TCP port scan with a 2-second timeout.
+- **otel-db-lab 5432** Target database container and PostgreSQL port.
+- **&& echo "REACHABLE" || echo "BLOCKED"** Prints REACHABLE if the TCP handshake succeeds, or BLOCKED if it fails.
 
-
-
-
-
-
-
+- In AWS terms, otel-backend-lab in its app tier while allowing egress/and ingress to DB tier on 5432, similar to updating security Group rule or attaching an interface/route rather than opening the database to the whole VPC or Internet.
 
 
